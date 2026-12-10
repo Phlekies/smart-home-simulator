@@ -61,9 +61,9 @@ function presetGoal(preset: CameraPreset, bounds: SceneBounds3D): CameraGoal {
   }
   return {
     position: new THREE.Vector3(
-      cx + span * 0.68,
-      Math.max(span * 0.64, bounds.maxZ + 8),
-      cz + span * 0.74,
+      cx + span * 0.86,
+      Math.max(span * 0.74, bounds.maxZ + 10),
+      cz + span * 0.92,
     ),
     target: new THREE.Vector3(cx, Math.min(bounds.maxZ * 0.35, 1.4), cz),
   };
@@ -880,7 +880,7 @@ export default function Scene3D({
 
       <div className="scene3d-canvas-wrap">
         <Canvas
-          camera={{ position: [cx + span * 0.68, Math.max(span * 0.64, bounds.maxZ + 8), cz + span * 0.74], fov: 42, near: 0.1, far: 1000 }}
+          camera={{ position: [cx + span * 0.86, Math.max(span * 0.74, bounds.maxZ + 10), cz + span * 0.92], fov: 42, near: 0.1, far: 1000 }}
           dpr={[1, 1.75]}
           gl={{ antialias: true, alpha: true }}
         >

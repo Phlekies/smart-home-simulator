@@ -101,10 +101,10 @@ export default function LinkBudgetWaterfall({
   const maxDbm = Math.max(minDbm + 40, Math.ceil((rawMax + 10) / 10) * 10);
   const spanDbm = maxDbm - minDbm;
 
-  const svgWidth = 650;
-  const labelWidth = 178;
-  const plotLeft = 186;
-  const plotRight = 548;
+  const svgWidth = 760;
+  const labelWidth = 248;
+  const plotLeft = 258;
+  const plotRight = 656;
   const plotWidth = plotRight - plotLeft;
   const topPad = 30;
   const rowHeight = 32;
@@ -315,7 +315,7 @@ export default function LinkBudgetWaterfall({
                   fontWeight={isLevelBar || step.isLargestWall ? '700' : '600'}
                   fill={step.isLargestWall ? '#9f2320' : '#243c32'}
                 >
-                  {truncateLabel(step.label, 25)}
+                  {truncateLabel(step.label, 36)}
                 </text>
                 <text
                   x={labelWidth}
@@ -324,7 +324,7 @@ export default function LinkBudgetWaterfall({
                   fontSize="8.8"
                   fill="#6c7d6c"
                 >
-                  {truncateLabel(step.detail, 28)}
+                  {truncateLabel(step.detail, 42)}
                 </text>
 
                 {/* Connector line to next step */}

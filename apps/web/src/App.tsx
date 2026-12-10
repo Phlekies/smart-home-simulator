@@ -2,12 +2,13 @@ import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState } from 
 import type { ChangeEvent, ReactNode } from 'react';
 import { api } from './api';
 import Plan from './Plan';
+import type { PlacementPin } from './Plan';
 import WallInspector from './WallInspector';
 import NumberField from './NumberField';
 import WallCreator from './WallCreator';
 import PlanReference from './PlanReference';
 import PositionComparison from './PositionComparison';
-import LinkDiagnostics from './LinkDiagnostics';
+import LinkHealthSummary from './LinkHealthSummary';
 import AccessPointDiagnostics from './AccessPointDiagnostics';
 import DataConnectionEditor from './DataConnectionEditor';
 import RadioProvenanceEditor from './RadioProvenanceEditor';
@@ -32,7 +33,6 @@ import {
 import { clearDanglingDataConnections } from './editor/dataConnections';
 import { radioEditPatch } from './editor/radioProvenance';
 import { installationReportFormats, requestInstallationReport } from './editor/installationReport';
-import { linkStatusNames } from './linkStatus';
 import { captureComparison, samePositionConfiguration } from './editor/comparison';
 import type { ComparisonBase } from './editor/comparison';
 import { bindReference, defaultReferenceView, sameSimulationProject } from './editor/referencePersistence';
@@ -55,18 +55,11 @@ import {
 import type { QuickScenarioId } from './editor/demoProject';
 import type { Device, PlanReference as SavedReference, Point, Project, Radio } from './generated/project';
 import type { ScenarioAssumptions, ScenarioResult } from './generated/scenario-result';
-import type { CoverageClass, LinkResult, SimulationResult } from './generated/simulation-result';
+import type { SimulationResult } from './generated/simulation-result';
 
 const Scene3D = lazy(() => import('./Scene3D'));
 
 const LIVE_DEBOUNCE_MS = 90;
-
-const COVERAGE_CLASS_LABELS: Record<Exclude<CoverageClass, null>, string> = {
-  favourable: 'Favorable',
-  marginal: 'Marginal',
-  insufficient: 'Insuficiente',
-  'no-data': 'Sin datos',
-};
 
 const DOOR_SHORT_LABELS = {
   open: 'Abierta',
@@ -196,19 +189,6 @@ function deviceLinkHealth(deviceId: string, project: Project, result: Simulation
   };
 }
 
-function linkBadgeInfo(link: LinkResult): { className: string; label: string } {
-  if (link.coverage_class) {
-    return {
-      className: `badge coverage-${link.coverage_class}`,
-      label: COVERAGE_CLASS_LABELS[link.coverage_class],
-    };
-  }
-  return {
-    className: `badge ${link.status}`,
-    label: linkStatusNames[link.status],
-  };
-}
-
 export default function App() {
   const [history, setHistory] = useState(() => emptyHistory<Project>());
   const historyRef = useRef(history);
@@ -251,6 +231,7 @@ export default function App() {
 
   const [engines, setEngines] = useState<EngineInfo[]>([]);
   const [view, setView] = useState<'2d' | '3d'>('2d');
+  const [hasOpened3D, setHasOpened3D] = useState(false);
   const [busy, setBusy] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [quickReportPending, setQuickReportPending] = useState(false);
@@ -264,6 +245,13 @@ export default function App() {
 
   const [activeDockTab, setActiveDockTab] = useState<AnalysisTabId>('diagnostics');
   const [dockCollapsed, setDockCollapsed] = useState(false);
+
+  const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
+  const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
+  const [placementPins, setPlacementPins] = useState<PlacementPin[]>([]);
+  const [hoveredPinId, setHoveredPinId] = useState<string | null>(null);
+  const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
+  const [smoothMap, setSmoothMap] = useState(true);
 
   const revision = useRef(0);
   const loadSequence = useRef(0);
@@ -313,6 +301,11 @@ export default function App() {
     setSavedRevision(null);
     setSelected(next.devices[0]?.id ?? '');
     setSelectedWallId(null);
+    setSelectedLinkId(null);
+    setHoveredLinkId(null);
+    setPlacementPins([]);
+    setHoveredPinId(null);
+    setSelectedPinId(null);
     setTool('select');
     setActivePopover(null);
     setRadioId('');
@@ -647,11 +640,21 @@ export default function App() {
     };
   }, [project, activeScenario, scenarioCache, simRevision]);
 
-  // Room labels ready for future Plan integration.
-  const activeRoomLabels = exampleId === DEMO_EXAMPLE_ID ? DEMO_ROOMS : undefined;
-  void editWallEndpoints;
-  void activeScenarioAssumptions;
-  void activeRoomLabels;
+  const activeRoomLabels = useMemo(
+    () => (exampleId === DEMO_EXAMPLE_ID ? [...DEMO_ROOMS] : undefined),
+    [exampleId],
+  );
+  const highlightedLinkId = hoveredLinkId ?? selectedLinkId;
+  const highlightedWallIds = useMemo(() => {
+    if (!highlightedLinkId || !result) return undefined;
+    const match = result.links.find(item => item.id === highlightedLinkId);
+    if (!match) return undefined;
+    const ids = new Set<string>([
+      ...(match.forward?.crossed_wall_ids ?? []),
+      ...(match.reverse?.crossed_wall_ids ?? []),
+    ]);
+    return ids.size ? [...ids] : undefined;
+  }, [highlightedLinkId, result]);
 
   function editDevice(patch: Partial<Device>) {
     change(p => {
@@ -973,7 +976,7 @@ export default function App() {
         </div>
       </div>
 
-      {result ? (
+      {result && project ? (
         <>
           <div className="result-meta">
             <span>{result.links.length} enlaces evaluados</span>
@@ -985,65 +988,23 @@ export default function App() {
             )}
           </div>
 
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Enlace</th>
-                  <th>Ida · dBm</th>
-                  <th>Vuelta · dBm</th>
-                  <th>Margen ida / vuelta · dB</th>
-                  <th>Evaluación</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.links.map(link => {
-                  const configured = project?.links.find(l => l.id === link.id);
-                  const name = (id: string | undefined) => project?.devices.find(d => d.id === id)?.name ?? id;
-                  const fmt = (v: number | null | undefined) => (v == null ? 'Sin datos' : v.toFixed(1));
-                  const badge = linkBadgeInfo(link);
-                  return (
-                    <tr key={link.id}>
-                      <td>
-                        <strong>{name(configured?.source_device_id)} ↔ {name(configured?.target_device_id)}</strong>
-                        {configured && (
-                          <small className="link-radio-pair">{configured.source_radio_id} ↔ {configured.target_radio_id}</small>
-                        )}
-                        <details>
-                          <summary>Ver diagnóstico</summary>
-                          {project && configured ? (
-                            <LinkDiagnostics
-                              project={project}
-                              configured={configured}
-                              result={link}
-                              onSelectWall={id => {
-                                selectWall(id);
-                                window.requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.properties-panel input')?.focus());
-                              }}
-                            />
-                          ) : (
-                            <p>No se encuentra la configuración de este enlace. Vuelve a ejecutar la estimación.</p>
-                          )}
-                        </details>
-                      </td>
-                      <td className="num-cell">{fmt(link.forward?.received_power_dbm)}</td>
-                      <td className="num-cell">{fmt(link.reverse?.received_power_dbm)}</td>
-                      <td className="num-cell">{fmt(link.forward?.margin_db)} / {fmt(link.reverse?.margin_db)}</td>
-                      <td>
-                        <span className={badge.className}>{badge.label}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <LinkHealthSummary
+            project={project}
+            result={result}
+            selectedLinkId={selectedLinkId}
+            onSelectLink={setSelectedLinkId}
+            onHoverLink={setHoveredLinkId}
+            onSelectWall={id => {
+              selectWall(id);
+              window.requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.properties-panel input')?.focus());
+            }}
+            onSelectDevice={id => {
+              selectDevice(id);
+              setRadioId('');
+            }}
+          />
 
-          <p className="comparison-limit">
-            El margen se calcula frente a la sensibilidad indicada en ambos sentidos. Es una predicción técnica sin calibrar.
-            Las mediciones permiten comprobar la fiabilidad del enlace.
-          </p>
-          {project && result.access_points && <AccessPointDiagnostics project={project} paths={result.access_points} />}
+          {result.access_points && <AccessPointDiagnostics project={project} paths={result.access_points} />}
           <details className="limitations">
             <summary>Alcance y límites de esta estimación</summary>
             <p>{result.scope}</p>
@@ -1320,7 +1281,7 @@ export default function App() {
                   <span className="toolbar-divider" aria-hidden="true" />
                   <div className="segmented" role="group" aria-label="Modo de visualización">
                     <button type="button" aria-pressed={view === '2d'} onClick={() => setView('2d')}>Plano 2D</button>
-                    <button type="button" aria-pressed={view === '3d'} onClick={() => setView('3d')}>Vista 3D</button>
+                    <button type="button" aria-pressed={view === '3d'} onClick={() => { setHasOpened3D(true); setView('3d'); }}>Vista 3D</button>
                   </div>
                 </div>
               </div>
@@ -1361,51 +1322,80 @@ export default function App() {
 
             <div className="scene-content">
               {project ? (
-                view === '2d' ? (
-                  <Plan
-                    project={project}
-                    selected={selected}
-                    onSelect={selectDevice}
-                    result={result}
-                    reference={reference}
-                    coverageLayer={coverageLayer}
-                    tool={tool}
-                    selectedWallId={selectedWallId}
-                    onSelectWall={selectWall}
-                    onAddWall={addWall}
-                    onGestureStart={beginGesture}
-                    onGestureEnd={endGesture}
-                    onMoveWall={(id, dx, dy) => change(p => {
-                      const index = p.building.walls.findIndex(w => w.id === id);
-                      if (index >= 0) {
-                        try {
-                          p.building.walls[index] = translateWall(p.building.walls[index], dx, dy);
-                        } catch {
-                          /* Outside supported coordinates. */
+                <>
+                  {view === '2d' && (
+                    <Plan
+                      project={project}
+                      selected={selected}
+                      onSelect={selectDevice}
+                      result={result}
+                      reference={reference}
+                      coverageLayer={coverageLayer}
+                      tool={tool}
+                      selectedWallId={selectedWallId}
+                      onSelectWall={selectWall}
+                      onAddWall={addWall}
+                      onEditWallEndpoints={editWallEndpoints}
+                      onToggleDoor={toggleDoor}
+                      highlightedLinkId={highlightedLinkId}
+                      highlightedWallIds={highlightedWallIds}
+                      placementPins={placementPins}
+                      hoveredPinId={hoveredPinId}
+                      onHoverPin={setHoveredPinId}
+                      onSelectPin={id => {
+                        setSelectedPinId(id);
+                        setActiveDockTab('placement');
+                        setDockCollapsed(false);
+                      }}
+                      roomLabels={activeRoomLabels}
+                      smoothMap={smoothMap}
+                      onGestureStart={beginGesture}
+                      onGestureEnd={endGesture}
+                      onMoveWall={(id, dx, dy) => change(p => {
+                        const index = p.building.walls.findIndex(w => w.id === id);
+                        if (index >= 0) {
+                          try {
+                            p.building.walls[index] = translateWall(p.building.walls[index], dx, dy);
+                          } catch {
+                            /* Outside supported coordinates. */
+                          }
                         }
-                      }
-                    })}
-                    onMove={(id, x, y) => change(p => {
-                      const d = p.devices.find(item => item.id === id);
-                      if (d) {
-                        d.position.x = x;
-                        d.position.y = y;
-                      }
-                    })}
-                  />
-                ) : (
-                  <SceneBoundary>
-                    <Suspense fallback={<p className="scene-error">Preparando vista 3D…</p>}>
-                      <Scene3D
-                        project={project}
-                        selected={selected}
-                        onSelect={selectDevice}
-                        selectedWallId={selectedWallId}
-                        onSelectWall={selectWall}
-                      />
-                    </Suspense>
-                  </SceneBoundary>
-                )
+                      })}
+                      onMove={(id, x, y) => change(p => {
+                        const d = p.devices.find(item => item.id === id);
+                        if (d) {
+                          d.position.x = x;
+                          d.position.y = y;
+                        }
+                      })}
+                    />
+                  )}
+                  {hasOpened3D && (
+                    <div className="scene3d-mount" hidden={view !== '3d'}>
+                      <SceneBoundary>
+                        <Suspense fallback={<p className="scene-error">Preparando vista 3D…</p>}>
+                          <Scene3D
+                            project={project}
+                            selected={selected}
+                            onSelect={selectDevice}
+                            selectedWallId={selectedWallId}
+                            onSelectWall={selectWall}
+                            result={result}
+                            coverageLayer={coverageLayer}
+                            highlightedLinkId={highlightedLinkId}
+                            placementPins={placementPins}
+                            hoveredPinId={hoveredPinId}
+                            onSelectPin={id => {
+                              setSelectedPinId(id);
+                              setActiveDockTab('placement');
+                              setDockCollapsed(false);
+                            }}
+                          />
+                        </Suspense>
+                      </SceneBoundary>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="scene-error">
                   <h2>{loading ? 'Abriendo el espacio…' : 'Elige tu punto de partida'}</h2>
@@ -1635,6 +1625,11 @@ export default function App() {
                 onLayer={setCoverageLayer}
                 onValidate={checkEditorFields}
                 disabled={loading}
+                autoCalculateOnReady={exampleId === DEMO_EXAMPLE_ID}
+                liveRecalculate={liveMode}
+                activeScenario={activeScenarioAssumptions}
+                smoothMap={smoothMap}
+                onSmoothMapChange={setSmoothMap}
               />
             }
             scenariosContent={
@@ -1657,6 +1652,10 @@ export default function App() {
                 revision={simRevision}
                 disabled={loading}
                 onValidate={checkEditorFields}
+                onPinsChange={setPlacementPins}
+                hoveredPinId={hoveredPinId}
+                onHoverPin={setHoveredPinId}
+                selectedPinId={selectedPinId}
                 onApply={(deviceId, position) => {
                   change(draft => {
                     const ap = draft.devices.find(item => item.id === deviceId);

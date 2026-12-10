@@ -298,13 +298,14 @@ export default function CoveragePanel({
   // Optional auto-calculation once per mounted project when ready
   useEffect(() => {
     if (!autoCalculateOnReady || autoTriggered.current || disabled || lastOpened.current) return;
-    if (!options.length || !ap) return;
-    if (profileMode === 'device' && !profile) return;
+    if (!options.length || !apKey) return;
+    if (profileMode === 'device' && !profileKey) return;
     if (profileMode === 'generic' && !genericProfile) return;
-    if (!latestOnValidate.current()) return;
 
-    autoTriggered.current = true;
     const timer = window.setTimeout(() => {
+      if (autoTriggered.current || lastOpened.current) return;
+      if (!latestOnValidate.current()) return;
+      autoTriggered.current = true;
       startCalculationRef.current(
         latestProject.current,
         latestRevision.current,
@@ -313,7 +314,7 @@ export default function CoveragePanel({
       );
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [autoCalculateOnReady, disabled, options.length, ap, profile, profileMode, genericProfile]);
+  }, [autoCalculateOnReady, disabled, options.length, apKey, profileKey, profileMode, genericProfile]);
 
   useEffect(() => {
     if (opened) lastOpened.current = opened;
