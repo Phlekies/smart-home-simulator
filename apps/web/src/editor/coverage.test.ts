@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mapColor, mapExtent, rasterCellSize, validateMapResult } from './coverage.ts';
+import { allMapMetrics, mapColor, mapExtent, metricNames, rasterCellSize, validateMapResult } from './coverage.ts';
 import { coverageFixture } from './coverageFixture.ts';
 
 test('raster placement retains full-sized grid tiles and clips only the requested edge', () => {
@@ -25,9 +25,32 @@ test('legend colors saturate at fixed numeric bounds, independent of individual 
   assert.equal(mapColor(-20, 'reverse_dbm'), mapColor(-30, 'reverse_dbm'));
   assert.equal(mapColor(-40, 'reverse_margin_db'), mapColor(-30, 'reverse_margin_db'));
 });
+test('coverage_class metric exposes Spanish label and semantic colors without breaking numeric metric keys', () => {
+  assert.equal(metricNames.coverage_class, 'Clasificación de cobertura');
+  assert.ok(allMapMetrics.includes('coverage_class'));
+  assert.equal(mapColor('favourable', 'coverage_class'), '#2ea06b');
+  assert.equal(mapColor('marginal', 'coverage_class'), '#d99b26');
+  assert.equal(mapColor('insufficient', 'coverage_class'), '#d9534f');
+  assert.equal(mapColor('no-data', 'coverage_class'), '#64748b');
+  assert.equal(mapColor(null, 'coverage_class'), '#64748b');
+});
 test('matching result retains partial and missing cells without filling values', () => {
   const { request, result } = coverageFixture(); validateMapResult(result, request, result.request_hash);
   assert.deepEqual(result.cells.forward_margin_db, [null, null]);
+});
+test('validateMapResult accepts valid coverage_class arrays and rejects malformed ones', () => {
+  const { request, result } = coverageFixture();
+  const valid = structuredClone(result);
+  valid.cells.coverage_class = ['marginal', 'no-data'];
+  validateMapResult(valid, request, result.request_hash);
+
+  const wrongLen = structuredClone(result);
+  wrongLen.cells.coverage_class = ['favourable'];
+  assert.throws(() => validateMapResult(wrongLen, request, result.request_hash));
+
+  const badLabel = structuredClone(result);
+  badLabel.cells.coverage_class = ['favourable', 'unknown' as never];
+  assert.throws(() => validateMapResult(badLabel, request, result.request_hash));
 });
 test('a map from another hash or parameter set is rejected', () => {
   const { request, result } = coverageFixture();

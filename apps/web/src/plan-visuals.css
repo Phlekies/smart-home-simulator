@@ -1,0 +1,301 @@
+/* Professional 2D Plan & Coverage Visual Styles */
+
+/* Top-right compact toolbar overlay (never overlaps nodes with a huge caption) */
+.scene-content > .plan-overlay {
+  inset: 8px 8px auto 8px !important;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.plan-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 100%;
+  background: rgba(14, 26, 25, 0.84);
+  border: 1px solid rgba(122, 155, 141, 0.35);
+  border-radius: 8px;
+  padding: 4px 6px;
+  backdrop-filter: blur(6px);
+}
+
+.plan-controls > * {
+  pointer-events: auto;
+}
+
+.plan-controls button {
+  padding: 4px 9px;
+  font-size: 11px;
+  line-height: 1.25;
+  border-radius: 5px;
+  border: 1px solid rgba(162, 194, 178, 0.28);
+  background: rgba(25, 44, 41, 0.9);
+  color: #e6f0ea;
+}
+
+.plan-controls button:hover:not(:disabled) {
+  background: rgba(45, 76, 69, 0.96);
+  border-color: rgba(162, 214, 189, 0.55);
+}
+
+.plan-controls button:disabled {
+  opacity: 0.4;
+}
+
+.plan-zoom {
+  font-size: 10.5px;
+  color: #cfe0d8;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Compact bottom caption bar placed at the bottom edge outside device space */
+.plan-caption-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 5px 10px;
+  background: rgba(12, 22, 21, 0.88);
+  border: 1px solid rgba(113, 136, 121, 0.42);
+  border-radius: 6px;
+  color: #e3ece6;
+  font-size: 10.5px;
+  line-height: 1.35;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+.plan-caption-bar strong {
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+.plan-caption-meta {
+  color: #b4c8be;
+}
+
+/* Interactive mouse hover probe card */
+.plan-probe {
+  position: absolute;
+  left: 10px;
+  bottom: 44px;
+  z-index: 4;
+  min-width: 224px;
+  max-width: 280px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(10, 20, 19, 0.93);
+  border: 1px solid rgba(148, 184, 168, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+  color: #eaf2ee;
+  font-size: 11px;
+  line-height: 1.4;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.plan-probe.is-compact-bottom {
+  bottom: 10px;
+}
+
+.plan-probe-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(148, 184, 168, 0.22);
+}
+
+.plan-probe-coords {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #d6e6de;
+  font-size: 10.5px;
+}
+
+.plan-probe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  color: #ffffff;
+  letter-spacing: 0.2px;
+}
+
+.plan-probe-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-probe-grid dt {
+  color: #9cb4a8;
+  font-size: 10px;
+}
+
+.plan-probe-grid dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 550;
+  color: #f1f6f3;
+  font-size: 10.5px;
+}
+
+.plan-probe-status {
+  margin: 5px 0 0;
+  font-size: 10px;
+  color: #a9beb3;
+}
+
+/* Keep drawing hint above the bottom caption bar if present */
+.drawing-hint.with-caption {
+  bottom: 44px;
+}
+
+/* SVG interactive affordances */
+.plan-wall-handle {
+  cursor: move;
+}
+
+.plan-wall-handle:hover .plan-handle-dot {
+  transform: scale(1.22);
+}
+
+.plan-handle-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.12s ease;
+}
+
+.plan-link-hit {
+  cursor: pointer;
+}
+
+.plan-pin {
+  cursor: pointer;
+}
+
+.plan-pin:focus-visible {
+  outline: none;
+}
+
+.plan-pin:focus-visible circle {
+  stroke: #fef08a;
+  stroke-width: 0.12;
+}
+
+/* CoveragePanel visual upgrades */
+.coverage-display-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+  margin-top: 16px;
+  margin-bottom: 10px;
+}
+
+.coverage-display-bar .coverage-metric {
+  flex: 1 1 240px;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.coverage-smooth-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.coverage-smooth-label {
+  font-size: 10px;
+  font-weight: 550;
+  color: #6a7b68;
+}
+
+.coverage-smooth-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+}
+
+.coverage-class-legend {
+  gap: 8px 16px;
+}
+
+.coverage-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+  color: #344a3c;
+}
+
+.coverage-swatch i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+}
+
+.coverage-scale-perceptual {
+  width: 136px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+}
+
+.coverage-legacy-notice {
+  margin: 10px 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #d5c89b;
+  background: #fbf6e6;
+  color: #665521;
+  font-size: 12px;
+}
+
+.coverage-class-pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #ffffff;
+  vertical-align: middle;
+}
+
+@media (max-width: 650px) {
+  .plan-probe {
+    max-width: calc(100% - 20px);
+    min-width: 190px;
+    padding: 7px 9px;
+  }
+  .plan-caption-bar {
+    font-size: 9.5px;
+    padding: 4px 8px;
+  }
+}
