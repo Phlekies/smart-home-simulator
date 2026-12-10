@@ -1,4 +1,4 @@
-"""Coverage classification (B-139): decisions U1 and U2 of 2026-11-09, delegated by the user to B.
+"""Coverage classification using a provisional design reserve.
 
 A link, map cell or point gets one of four classes from its *limiting margin*: the lower of
 the two directions, each being received power minus the sensitivity of that receiver at the

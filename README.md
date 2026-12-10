@@ -4,81 +4,64 @@
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![React 19](https://img.shields.io/badge/UI-React%2019%20%2B%20TypeScript-61DAFB)
+![Three.js](https://img.shields.io/badge/3D-Three.js%20%2F%20R3F-000000)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Check Wi-Fi coverage for smart-home devices before you buy and install them.**
-Draw your home, place the router and every planned device, and get a two-way link budget for
-each one, a coverage map at the height where it will sit, and a comparison of what changes when
-a door is open or a wall's material is unknown. Everything runs locally in your browser.
+**Plan and verify Wi-Fi coverage for smart-home devices before you buy and install them.**
 
-![Workspace: device list, floor plan with a 2.4 GHz coverage map and the device properties](docs/images/app-overview.png)
+Draw your floor plan, place your router and planned devices, and inspect **two-way link budgets**, interactive **2D/3D coverage maps**, **signal-drop waterfall charts**, and **uncertainty scenarios** (unknown doors and wall materials) — all running locally in your browser with live updates as you edit.
 
-> **Resumen en español.** Aplicación local para decidir, antes de comprar e instalar domótica, si
-> cada equipo tendrá cobertura Wi-Fi 2.4 GHz suficiente en su ubicación prevista y qué cambios
-> reducen el riesgo. Calcula ambos sentidos del enlace, mapas de cobertura por altura y escenarios
-> con puertas y materiales inciertos. Interfaz React/TypeScript y servicio Python (FastAPI), todo
-> en `127.0.0.1`. Es una estimación analítica **sin calibrar**: no garantiza el funcionamiento.
-> Para arrancarla basta con Python 3.11+: `python scripts/start.py`.
-> [Objetivo del producto](docs/PRODUCT_OBJECTIVE.md) ·
-> [estado de la migración](docs/migration/STATUS.md) ·
-> [plan tras la migración](docs/product/DEVELOPMENT_PLAN.md).
+![Smart Home Simulator Studio workspace: 2D floor plan with automatic coverage classification map, device health list, properties inspector, and tabbed analysis dock](docs/images/app-overview.png)
 
-## Why
+> **Resumen en español.** Aplicación web local para comprobar, antes de comprar e instalar domótica Wi-Fi 2.4 GHz, si cada dispositivo tendrá cobertura bidireccional suficiente en su ubicación prevista y qué cambios reducen el riesgo. Incluye editor 2D/3D interactivo, recálculo en tiempo real, mapas de cobertura por altura, gráfico de cascada del presupuesto de señal, escenarios de incertidumbre e informes exportables. Backend Python (FastAPI + Pydantic) e interfaz React 19 + TypeScript + Three.js, todo en `127.0.0.1`. Arranca con un solo comando: `python scripts/start.py`. ([Objetivo del producto](docs/PRODUCT_OBJECTIVE.md))
 
-A router that reaches a sensor does not mean the sensor reaches the router: battery devices
-transmit far weaker than an access point. Most coverage tools show one heatmap of the router's
-signal and stop there. This project answers the question a buyer actually has — *"will this
-device work here, and if not, what change fixes it?"* — and is explicit about what it does not
-know: unknown values stay unknown, and a positive margin is never presented as a guarantee.
+---
 
-## Features
+## Why this project exists
 
-- **Two-way link diagnosis.** Every link is evaluated in both directions with the transmitter
-  power, antenna gain and receiver sensitivity of each side. A link only shows *both margins at
-  0 dB or more* when both directions reach it; missing sensitivity gives *unverified*, never a
-  favourable result. Each row expands into the budget terms: distance, path loss and every wall
-  crossed. For access points, the data path to the main router is checked hop by hop.
+A router reaching a sensor does **not** mean the sensor can answer back: battery-powered IoT devices transmit much weaker than an access point. Most consumer heatmaps only plot downlink signal from the router and hide missing data behind optimistic colours.
 
-  ![Link diagnostics: received power and margin per direction](docs/images/link-diagnostics.png)
+**Smart Home Simulator** evaluates **both directions** of every link, decomposes exactly how much signal is lost to distance and each wall, keeps unknown values explicit (*no data* instead of a fake green check), and never presents an uncalibrated analytical prediction as a guarantee.
 
-  In the demo, the window sensor hears the router at −51 dBm, but the router hears the sensor's
-  −20 dBm transmitter at −91 dBm: the link fails on the way back.
+---
 
-- **Coverage map for one device profile at one height.** Pick the access point and a receiver
-  profile (a device of the project or a generic Wi-Fi client) and compute a grid as a background
-  job. Cells with partial data are hatched and uncomputed cells stay grey, so a gap is never
-  painted as coverage. Maps can be saved and reopened; a saved map checks that it still matches
-  the project and the engine version.
+## Key Features
 
-  ![Coverage map settings, legend and limits](docs/images/coverage-map-panel.png)
+### Interactive Studio Workspace & Live Simulation
+- Opens directly into an interactive 2.4 GHz demo apartment with live estimation and an automatic coverage map ready to explore.
+- **Live mode** recalculates links automatically as you drag devices, move walls, or toggle doors, with an instant header switch between **Nominal**, **Best case**, and **Worst case** hypotheses.
+- **Tabbed analysis dock** (`Diagnostics`, `Coverage Map`, `Scenarios`, `Optimize AP`, `Compare Positions`, `Report`) keeps the floor plan and results visible side by side.
 
-- **Scenarios for what you do not know.** Doors with an unknown state and materials with a
-  declared loss range produce nominal, best and worst cases. The panel names the walls behind
-  each hypothesis and flags links whose conclusion flips between scenarios.
+### Two-Way Link Diagnostics & Budget Waterfall
+- KPI summary cards classify every link from its *limiting margin* (the weaker direction) using a provisional 10 dB design reserve: **Favorable** (≥ 10 dB nominal and worst case), **Marginal** (0–10 dB or hypothesis-dependent), **Insufficient** (< 0 dB in either direction), and **No data**.
+- Side-by-side **forward vs. reverse margin bars** expose link asymmetry at a glance, and each link expands into an interactive **SVG Link Budget Waterfall** highlighting the wall causing the largest attenuation.
 
-  ![Scenario comparison for the security camera: the return margin changes sign](docs/images/scenarios.png)
+![Two-way link diagnostics showing forward/reverse asymmetry and the interactive SVG link budget waterfall](docs/images/link-diagnostics.png)
 
-- **Floor-plan editor.** Walls with materials and thickness, drag and drop, undo/redo, walls by
-  coordinates, a scaled reference image of your real plan, zoom and pan, PNG export, a 3D view
-  and a guided path for describing a home from scratch.
+*In the demo apartment, the router reaches the window sensor with +30.6 dB of margin, but the sensor's −20 dBm return link falls to −91.4 dBm (−1.4 dB margin) after crossing Drywall wall 7.*
 
-  <img src="docs/images/view-3d.png" alt="3D view of the demo apartment" width="420">
+### 2D CAD Floor-Plan Editor & Coverage Maps
+- Draw walls by click or exact coordinates, drag wall endpoints with **vertex snapping** and **45°/90° angle lock (`Shift`)**, double-click doors to cycle their state (*open / closed / unknown*), and overlay a **scaled reference floor-plan image** (kept strictly local in the browser).
+- Compute per-device, per-height coverage maps as cancellable background jobs with an interactive **mouse hover probe**, **coverage class layer**, optional visual smoothing, zoom/pan, PNG export, and fingerprint-verified saved maps.
 
-- **Compare and search positions.** Compare the installation before and after moving devices,
-  with an explanation of the signal change term by term (distance, walls, antennas), and compare
-  the allowed places for an access point, also under the worst-case scenario.
-- **Where each value comes from.** Transmit power and sensitivity are labelled as declared,
-  measured, standard minimum, inferred or unknown, with their source. Access points declare
-  their data connection: the gateway itself, a cable, or a wireless link of the project.
-- **Reports and projects.** Prepare an installation report as Markdown or JSON, with the current
-  map and the evidence level of each conclusion; projects are plain JSON files. The browser keeps
-  a local recovery copy, and the original Java project files still import.
-- **Local only.** The service listens on `127.0.0.1`; plans and reports never leave the machine.
+### Interactive 3D View with Floating Coverage Slice
+- Inspect the building in 3D (`React Three Fiber` + `Three.js`) with material-aware walls, a metric grid, **3D link rays** coloured by coverage class, **exact wall-crossing markers**, directional antenna lobes, floating device labels, and the **2D coverage map floating at its true elevation (`z`)** with live opacity control.
 
-## Getting started
+![Interactive 3D view with floating coverage map slice at z = 1.4 m, coloured 3D link rays, wall-crossing markers, and HUD controls](docs/images/view-3d.png)
 
-Requirements: **Python 3.11 or newer**. Node.js 22 is only needed to build the interface from a
-source checkout; the zip attached to each release already contains it.
+### Uncertainty Scenarios, AP Placement Search & Reports
+- **Scenarios:** Doors with an unknown state and materials with a declared loss range automatically generate nominal, best, and worst cases, flagging links whose classification flips between hypotheses.
+
+![Scenario comparison for the security camera showing its classification flipping from Marginal to Insufficient in the worst case](docs/images/scenarios.png)
+
+- **AP Placement Search:** Bounded exhaustive comparison over user-declared allowed positions and zones (including worst-case hypotheses and power/network constraints), displayed as interactive `#1..#5` pins on the 2D and 3D views.
+- **Before/After Comparison & Reports:** Exact term-by-term signal difference when moving equipment, AP backhaul path verification, undo/redo history, local browser recovery, and exportable **Markdown/JSON installation reports**.
+
+---
+
+## Quick Start
+
+**Requirements:** Python 3.11+ (Node.js 22 is only needed when running from a source checkout; prebuilt release zips include the compiled web UI).
 
 ```bash
 git clone https://github.com/Phlekies/smart-home-simulator.git
@@ -86,54 +69,46 @@ cd smart-home-simulator
 python scripts/start.py
 ```
 
-`start.py` creates `.venv` in the folder, installs the pinned dependencies, builds the interface
-once if needed and serves the app at <http://127.0.0.1:8000/>. Nothing is installed outside the
-folder. To try it, open [`docs/images/demo-apartment.shsim.json`](docs/images/demo-apartment.shsim.json)
-with **Abrir proyecto**, press **Ejecutar estimación**, then select the router and **Calcular mapa**.
-The interface is in Spanish.
+`scripts/start.py` creates a local `.venv`, installs pinned dependencies, builds the frontend once if needed, and serves both the API and UI on **`http://127.0.0.1:8000/`**. Everything stays inside the project folder and listens on loopback only.
 
-## How the estimate works
+---
 
-For each direction of a link the engine adds the terms of a link budget along the direct path:
+## How the RF Model Works
 
-```
+For each direction of a link, the analytical direct-path estimator computes:
+
+```text
 Pr = Pt + Gt(θ) + Gr + Gsys − PL(d) − Σ L_wall − L_pol
-margin = Pr − receiver sensitivity
+margin = Pr − receiver_sensitivity
 ```
 
 | Term | Model |
 | --- | --- |
-| `PL(d)` | Free space at 1 m plus log-distance with exponent `n` |
-| `L_wall` | Penetration loss of each wall crossed, by material, thickness and band (2.4 / 5 GHz) |
-| `Gt(θ)` | Omnidirectional, or a `cos^k` main lobe with a side-lobe floor |
-| `L_pol` | Polarisation mismatch, capped at 26 dB |
+| `PL(d)` | Free-space path loss at 1 m plus log-distance slope (`n`) |
+| `L_wall` | Material penetration loss by band (2.4 / 5 GHz) and wall thickness; corner/junction crossings are independent of wall drawing direction |
+| `Gt(θ)` | Omnidirectional, or `cos^k` main lobe with a side-lobe floor |
+| `L_pol` | Polarisation mismatch loss, capped at 26 dB |
 
-The API classifies every link, map cell and candidate place from its *limiting margin* (the weaker
-direction): **favourable** with at least 10 dB as drawn and in the worst case of its open
-hypotheses, **marginal** between 0 and 10 dB, **insufficient** below 0 dB in either direction, and
-**no data** when power, sensitivity or a verified radio is missing. The 10 dB design reserve is
-provisional and uncalibrated; the pilot measurements will fit it
-([classification](docs/simulation/COVERAGE_CLASSIFICATION.md)).
+Links, map cells, and candidate AP locations are classified from their **limiting margin** (minimum of both directions) using a provisional, uncalibrated **10 dB design reserve** ([classification policy](docs/simulation/COVERAGE_CLASSIFICATION.md)). Every result carries the engine version and a canonical SHA-256 `input_hash` so stale outputs are automatically detected.
 
-Results carry the engine version and a SHA-256 of the canonical project, so a result computed for
-a previous version of the plan is detected as stale. The engine refuses bands it has no material
-data for instead of guessing.
+---
 
-## Architecture
+## Architecture & Engineering Highlights
 
 ```mermaid
 flowchart LR
     subgraph browser["Browser (127.0.0.1)"]
-        ui["React 19 + TypeScript<br/>plan editor, 3D view (three.js),<br/>diagnostics, maps, scenarios"]
+        ui["React 19 + TypeScript<br/>2D CAD Editor, 3D View (Three.js),<br/>Live Diagnostics, Waterfall, Maps"]
     end
-    subgraph service["Python service"]
+    subgraph service["Python Service"]
         api["FastAPI<br/>/api/simulations, /api/coverage-maps,<br/>/api/scenario-simulations, /api/reports…"]
-        engine["Direct-path estimator<br/>budget terms, walls, antennas"]
-        jobs["Coverage jobs, placement search,<br/>scenarios, exact differences"]
+        engine["Direct-Path RF Engine<br/>two-way budgets, geometry, antennas"]
+        jobs["Async Map Jobs, LRU Cache,<br/>Placement Search, Scenarios, Reports"]
     end
-    models["Pydantic models<br/>(single source of truth)"]
+    models["Pydantic v2 Models<br/>(single source of truth)"]
     contracts["JSON Schema + OpenAPI<br/>contracts/"]
-    ts["Generated TypeScript types<br/>apps/web/src/generated"]
+    ts["Generated TypeScript Types<br/>apps/web/src/generated/"]
+
     ui -- "JSON over HTTP" --> api
     api --> engine
     api --> jobs
@@ -142,35 +117,28 @@ flowchart LR
     ts -.-> ui
 ```
 
-| Path | Contents |
+- **Contract-first pipeline:** Pydantic v2 models are the single source of truth; they generate JSON Schema, OpenAPI (`contracts/`), and TypeScript types (`apps/web/src/generated/`). CI fails if any generated contract drifts.
+- **No silent fallbacks:** Requesting an unintegrated solver (`sionna-rt`, `ns-3`) returns HTTP `501` instead of silently substituting the direct-path estimator.
+- **Numerical parity against v1 (Java):** A parity harness extracts the original Java engine from the `java-desktop-final` tag and compares 76 direct-path probes (antennas, polarisation, walls at 2.4 & 5.2 GHz): max delta `0.0022 dB` ([JAVA_PARITY.md](docs/simulation/JAVA_PARITY.md)).
+- **Advanced engine evaluated, not assumed:** Sionna RT 2.2.0 was benchmarked on CPU in WSL2 against 18 analytical reference cases (`|Δ| < 0.001 dB`) and documented as a future candidate pending field measurements ([ADVANCED_ENGINE_EVALUATION.md](docs/simulation/ADVANCED_ENGINE_EVALUATION.md)).
+- **Automated test suite across 3 OSes:** **472 Python tests** (physics, geometry, contracts, caching, scenarios, classification, reports, API) and **181 frontend tests** (editor geometry, undo/redo history, coverage maps, 2D/3D helpers, diagnostics waterfall) running in CI on **Linux, Windows, and macOS**.
+
+---
+
+## Project Structure
+
+| Path | Description |
 | --- | --- |
-| [`services/simulator`](services/simulator) | FastAPI service, Pydantic models, engine, coverage maps, scenarios, reports, Java import |
-| [`apps/web`](apps/web) | React interface built with Vite; editor logic in `src/editor` with its own tests |
-| [`contracts`](contracts) | JSON Schema and OpenAPI generated from the Pydantic models |
-| [`scripts`](scripts) | `start.py` (one-command start), `dev.py` (both dev servers), contract export, packaging |
-| [`docs`](docs) | Product objective, architecture decisions, simulation contracts and evidence |
+| [`services/simulator`](services/simulator) | FastAPI service, Pydantic models, RF estimator, async coverage jobs, scenarios, placement search, reports, calibration tools, and Java importer |
+| [`apps/web`](apps/web) | React 19 + TypeScript + Vite 8 + Three.js studio interface, with pure domain logic and unit tests in `src/editor/` |
+| [`contracts`](contracts) | Generated JSON Schemas and OpenAPI specification |
+| [`scripts`](scripts) | One-command launcher (`start.py`), dev runner (`dev.py`), contract exporter, and local packager |
+| [`examples`](examples) | Sample floor plans (smart apartment, office floor, warehouse) |
+| [`docs`](docs) | Product objective, ADRs ([ARCHITECTURE.md](docs/migration/ARCHITECTURE.md)), RF model contracts, and benchmark evidence |
 
-## Engineering highlights
+---
 
-- **Contract first.** Pydantic models generate JSON Schema, OpenAPI and the TypeScript types the
-  interface uses; CI fails if any generated file drifts. New fields are added as optional so old
-  projects keep their hash and stay valid.
-- **No silent fallback.** Asking for an engine that is not integrated (Sionna RT) returns HTTP 501
-  instead of quietly running the simple estimator.
-- **Verified against the original application.** A parity harness extracts the Java sources from
-  the `java-desktop-final` tag, compiles them and runs 76 direct-path probes (antenna patterns,
-  polarisation, walls at 2.4 and 5.2 GHz) against the Python engine: the largest difference is
-  0.0022 dB, explained by a rounded constant in Java. pytest re-checks the stored values without a
-  JDK. See [JAVA_PARITY.md](docs/simulation/JAVA_PARITY.md).
-- **Advanced engine evaluated, not assumed.** Sionna RT 2.2.0 was run on CPU in WSL2 against 18
-  analytical reference cases (|Δ| < 0.001 dB); it is documented as a candidate and stays out of
-  the product until real measurements exist to compare both engines
-  ([evaluation](docs/simulation/ADVANCED_ENGINE_EVALUATION.md)).
-- **Tested on three systems.** 444 Python tests (geometry, budgets, contracts, scenarios, reports,
-  API) and 151 interface tests (geometry, history, coverage runner, saved maps, link differences,
-  reports), run by CI on Linux, Windows and macOS together with the build and the packaging.
-
-## Development
+## Development & Testing
 
 ```bash
 python -m venv .venv
@@ -178,33 +146,32 @@ python -m venv .venv
 .venv/bin/python -m pip install --no-deps --no-build-isolation -e services/simulator
 npm --prefix apps/web ci
 
-.venv/bin/python scripts/dev.py                        # API on :8000 and Vite on :5174
+# Run API (:8000) and Vite dev server (:5174)
+.venv/bin/python scripts/dev.py
+
+# Run full verification suite
 .venv/bin/python -m pytest services/simulator/tests -q
+.venv/bin/python scripts/export_contracts.py --check
 npm --prefix apps/web test
 npm --prefix apps/web run build
-.venv/bin/python scripts/export_contracts.py --check   # generated contracts are up to date
 ```
 
-More detail in [LOCAL_DEVELOPMENT.md](docs/migration/LOCAL_DEVELOPMENT.md) and
-[CONTRIBUTING.md](CONTRIBUTING.md).
+See [LOCAL_DEVELOPMENT.md](docs/migration/LOCAL_DEVELOPMENT.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
-## Limitations
+---
 
-- Direct path only: no reflections, diffraction, floors or fading. One floor per project.
-- Uncalibrated: no measured home has been used yet to fit or validate the model.
-- Coverage only: interference, traffic, throughput and application compatibility are not evaluated.
-- A positive margin is a technical prediction, not a promise that a device will work.
+## Scope & Limitations
 
-## Project history
+- **Direct path only:** no multipath reflections, diffraction, multi-floor slabs, or fast fading (single floor per project).
+- **Uncalibrated:** analytical estimate not yet fitted against real home measurements; the measurement format and calibration protocol are ready in `docs/simulation/`.
+- **Coverage only:** co-channel interference, airtime congestion, throughput, and smart-home ecosystem compatibility are outside the current scope.
+- **Decision aid, not a guarantee:** a positive or *Favorable* margin is a technical prediction, not a promise that a device will work in every environment.
 
-Started in 2025 as a Java/JavaFX desktop simulator of indoor propagation (multipath engine, ray
-tracing animation, hub optimiser). In 2026 it was migrated to a local web application with a
-Python service, driven by a narrower product goal: decisions before buying smart-home devices.
-The migration followed written gates — feature matrix, parity with the Java engine, contracts and
-three-OS CI — before Java left `main`. The desktop application remains available in the
-[`java-desktop-final`](https://github.com/Phlekies/smart-home-simulator/tree/java-desktop-final)
-tag and in [release v1.0.0](https://github.com/Phlekies/smart-home-simulator/releases/tag/v1.0.0).
-See the [changelog](CHANGELOG.md) and the [migration status](docs/migration/STATUS.md).
+---
+
+## Project Evolution
+
+Started in 2025 as a Java/JavaFX desktop indoor-propagation simulator (`v1.0.0`, preserved in the [`java-desktop-final`](https://github.com/Phlekies/smart-home-simulator/tree/java-desktop-final) tag and [release v1.0.0](https://github.com/Phlekies/smart-home-simulator/releases/tag/v1.0.0)). In 2026 it was redesigned into a local web studio backed by a contract-first Python service (`v2.0.0+`), focused on practical pre-purchase Wi-Fi coverage decisions. See [CHANGELOG.md](CHANGELOG.md) for full release notes.
 
 ## License
 

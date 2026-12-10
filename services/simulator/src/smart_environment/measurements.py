@@ -98,7 +98,7 @@ class FailureCriterion(Model):
     frozen_on: date | None = None
 
 
-# Decision U1 of 2026-11-09 (B-140), delegated by the user: what "the link fails" means for the
+# Active failure criterion for the low-traffic pilot profile: what "the link fails" means for the
 # low-traffic sensor/actuator profile. Provisional until the pilot; a campaign freezes its own copy
 # (``frozen_on``) before collecting validation data. RSSI never replaces this test.
 LOW_TRAFFIC_CRITERION = FailureCriterion(

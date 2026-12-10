@@ -141,5 +141,4 @@ reproducibilidad y pruebas de uso; no por cantidad de algoritmos o detalle visua
 - [ITU-R P.1238](https://www.itu.int/rec/R-REC-P.1238): referencia de métodos y datos para predicción de propagación interior.
 - [OpenThread: roles de nodos](https://openthread.io/guides/thread-primer/node-roles-and-types): los equipos finales y los que encaminan tráfico tienen funciones distintas.
 
-Las fases y sus criterios están en [el plan posterior a la migración](product/DEVELOPMENT_PLAN.md)
-y [su checklist](product/ACCEPTANCE_CHECKLIST.md).
+Las decisiones de arquitectura y los contratos del motor se documentan en [ARCHITECTURE.md](migration/ARCHITECTURE.md) y en `docs/simulation/`.
